@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Leafistry: Darjeeling tea granules for cafes, hotels and retail</title>
-<meta name="claude:search" content="Marketing website for Leafistry, a Darjeeling tea granules brand (Milk Chai and Black Tea). Scroll-driven site: a 3D chai glass brews as you scroll, followed by the pouch and its ingredients, trade sections for cafes, hotels, retailers and wholesalers, FAQ and a WhatsApp bulk enquiry form.">
+<meta name="claude:search" content="Marketing website for Leafistry, a Darjeeling tea granules brand (Milk Chai and Black Tea). Scroll-driven site: white and gold silk scenes, a 3D chai glass with a milk splash and tea leaves that brews as you scroll, followed by the pouch and its ingredients, trade sections for cafes, hotels, retailers and wholesalers, FAQ and a WhatsApp bulk enquiry form.">
 <meta name="description" content="Leafistry Darjeeling tea granules with orthodox leaf. Milk Chai and Black Tea, 250 g. Bulk supply for cafes, hotels, retailers and wholesalers from Sagara, Karnataka.">
-<meta name="theme-color" content="#0e2118">
+<meta name="theme-color" content="#fbf3e2">
 <link rel="preload" href="assets/fonts/rozha-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/site.css">
 <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('motion')</script>
@@ -14,7 +14,7 @@
 <body>
 <a class="skip" href="#pouch">Skip to the pouch</a>
 <header class="nav" id="nav">
-  <a class="logo" href="#top" aria-label="Leafistry, back to top"><img src="assets/photo/wordmark.webp" alt="Leafistry" width="638" height="292"></a>
+  <a class="logo" href="#top" aria-label="Leafistry, back to top"><img class="ink" src="assets/photo/wordmark-ink.webp" alt="" width="638" height="292"><img class="pale" src="assets/photo/wordmark.webp" alt="" width="638" height="292"></a>
   <nav aria-label="Main">
     <a href="#black-tea" data-label="black">Black Tea</a>
     <a href="#milk-chai" data-label="chai">Milk Chai</a>
@@ -22,38 +22,34 @@
     <a href="#trade">Who we supply</a>
     <a href="#faq">Questions</a>
   </nav>
-  <a class="btn btn-milk" href="#enquiry">Get trade pricing</a>
+  <a class="btn btn-gold" href="#enquiry">Get trade pricing</a>
 </header>
 
 <main id="top">
 
 <section class="brew" id="brew" aria-label="How a glass of Leafistry is made">
   <div class="stage">
-    <div class="sky" aria-hidden="true">
-      <video id="hills" muted loop playsinline preload="metadata" tabindex="-1"></video>
+    <div class="silk silk-pearl" aria-hidden="true"></div>
+    <div class="pour pour-tea" aria-hidden="true"><div class="silk silk-amber"></div></div>
+    <div class="pour pour-chai" aria-hidden="true"><div class="silk silk-caramel"></div></div>
+
+    <div class="cup" aria-hidden="true">
+      <img class="steam" src="assets/photo/steam.webp" alt="" width="420" height="620">
+      <canvas id="glass" width="900" height="1080"></canvas>
+      <canvas id="splash" width="1500" height="1240"></canvas>
     </div>
 
-    <div class="pour pour-tea" aria-hidden="true">
-      <svg class="wave" viewBox="0 0 2880 120" preserveAspectRatio="none"><path d="M0 60 C180 10 360 10 540 55 S900 110 1080 62 1320 28 1440 60 C1620 10 1800 10 1980 55 S2340 110 2520 62 2760 28 2880 60 V121 H0Z"/></svg>
+    <div class="flyers first" aria-hidden="true">
+      <img src="assets/photo/leaf1.webp" alt="" style="--x:43%;--y:80%;--w:9vw;--b:5px" data-z="2">
+      <img src="assets/photo/leaf2.webp" alt="" style="--x:93%;--y:4%;--w:12vw;--b:8px" data-z="2.6">
     </div>
-    <div class="pour pour-chai" aria-hidden="true">
-      <svg class="drip" viewBox="0 0 1440 300" preserveAspectRatio="none"><path d="M0 0H1440V70C1400 70 1392 96 1390 140 1388 176 1352 176 1350 140 1348 88 1330 64 1288 64 1240 64 1236 120 1234 206 1232 262 1184 262 1182 206 1180 120 1168 58 1110 58 1040 58 1050 104 1046 128 1042 152 1010 152 1006 128 1002 96 980 62 930 62 868 62 872 150 870 232 868 292 812 292 810 232 808 140 800 66 744 66 690 66 700 98 694 112 688 126 664 126 660 110 654 82 630 60 580 60 520 60 524 134 522 182 520 226 476 226 474 182 472 120 460 62 400 62 336 62 344 92 338 104 332 118 304 118 300 100 294 74 272 58 232 58 178 58 182 150 180 196 178 244 134 244 132 196 130 126 120 64 72 64 40 64 20 66 0 70Z"/></svg>
-    </div>
-
-    <div class="flyers back" aria-hidden="true">
-      <img src="assets/photo/card1.webp" alt="" style="--x:8%;--y:20%;--w:7vw;--r:-20deg" data-z="1.1">
-      <img src="assets/photo/card2.webp" alt="" style="--x:88%;--y:14%;--w:6vw;--r:60deg" data-z="1.3">
-      <img src="assets/photo/card1.webp" alt="" style="--x:46%;--y:80%;--w:5vw;--r:110deg" data-z=".8">
-    </div>
-
-    <canvas id="glass" width="900" height="1080" aria-hidden="true"></canvas>
-
-    <div class="flyers front" aria-hidden="true">
-      <img src="assets/photo/card2.webp" alt="" style="--x:-3%;--y:72%;--w:17vw;--r:15deg;--b:7px" data-z="2.4">
-      <img src="assets/photo/card1.webp" alt="" style="--x:86%;--y:70%;--w:20vw;--r:-50deg;--b:9px" data-z="2.8">
+    <div class="flyers last" aria-hidden="true">
+      <img src="assets/photo/leaf2.webp" alt="" style="--x:-3%;--y:70%;--w:12vw;--b:8px" data-z="2.4">
+      <img src="assets/photo/leaf1.webp" alt="" style="--x:91%;--y:66%;--w:14vw;--b:9px" data-z="2.8">
     </div>
 
     <div class="beat hero" data-beat="hero">
+      <img class="still" src="assets/splash/still.webp" alt="A glass of milk chai standing in a splash of milk and tea" width="1500" height="1240">
       <h1>Brew. Sip. Taste.</h1>
       <p class="lead">Rich Darjeeling tea granules, packed fresh in Karnataka. Made for cafes, hotels, retailers and wholesalers who serve tea for a living.</p>
       <div class="acts">
@@ -85,7 +81,7 @@
       <h2>Milk Chai</h2>
       <p class="lead">A creamy-ready blend built for the everyday chai counter, with strong colour and full-bodied flavour.</p>
       <p class="use">Made for cafes, tea stalls and hotel kitchens.</p>
-      <div class="buy"><p class="price"><b>₹165</b> MRP, 250 g</p><a class="btn btn-milk" href="#enquiry" data-prod="Milk Chai">Ask for a sample</a></div>
+      <div class="buy"><p class="price"><b>₹165</b> MRP, 250 g</p><a class="btn btn-gold" href="#enquiry" data-prod="Milk Chai">Ask for a sample</a></div>
     </article>
   </div>
 </section>
@@ -142,7 +138,7 @@
 </section>
 
 <section class="same">
-  <div class="same-media"><video id="steam" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" poster="assets/photo/steam.jpg"></video></div>
+  <div class="same-media"><img src="assets/photo/cloth.webp" alt="A glass of chai in the sun on a cotton cloth" loading="lazy" width="1300" height="1950"></div>
   <div class="same-copy">
     <h2 id="sameline">The same cup, every batch.</h2>
     <div class="why"><h3>Orthodox leaf in the blend</h3><p>Depth and aroma that ordinary dust teas can't match.</p></div>

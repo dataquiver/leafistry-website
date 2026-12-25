@@ -25,8 +25,6 @@
     if (en.isIntersecting) { src(v, wide, tall); v.play().catch(() => {}); } else if (v.src) v.pause();
   }, { rootMargin: '15% 0px' }).observe(v);
   if (motion && !saveData) {
-    playWhenSeen($('#hills'), 'hills-wide', 'hills-tall');
-    playWhenSeen($('#steam'), 'steam', 'steam');
     playWhenSeen($('#pourvid'), 'pour', 'pour');
   }
 
@@ -53,36 +51,39 @@
   }
   const go = y => lenis ? lenis.scrollTo(y, { duration: 1.4 }) : scrollTo(0, y);
 
-  /* The glass: rendered frames drawn to one canvas, coarse frames first */
-  const cv = $('#glass'), cx = cv.getContext('2d'), LAST = 159, step = phone ? 2 : 1;
-  const dir = 'assets/glass/' + (phone ? 's' : 'l') + '/';
-  const imgs = [], glass = { f: 0 };
-  let shown = -1, want = 0;
-  cv.width = phone ? 600 : 900; cv.height = phone ? 720 : 1080;
-  const nearest = n => { for (let d = 0; d <= LAST; d++) { if (imgs[n - d]) return n - d; if (imgs[n + d]) return n + d; } return -1; };
-  const draw = () => {
-    const n = nearest(Math.round(want / step) * step);
-    if (n < 0 || n === shown) return;
-    shown = n; cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(imgs[n], 0, 0, cv.width, cv.height);
+  /* Rendered frames drawn to a canvas. Coarse frames load first, the rest fill in. */
+  const sequence = (cv, dir, last, step, w, h, first) => {
+    const cx = cv.getContext('2d'), imgs = [], order = [first];
+    let shown = -1, want = first, next = 0;
+    cv.width = w; cv.height = h;
+    const nearest = n => { for (let d = 0; d <= last; d++) { if (imgs[n - d]) return n - d; if (imgs[n + d]) return n + d; } return -1; };
+    const draw = () => {
+      const n = nearest(Math.min(last, Math.round(want / step) * step));
+      if (n < 0 || n === shown) return;
+      shown = n; cx.clearRect(0, 0, w, h); cx.drawImage(imgs[n], 0, 0, w, h);
+    };
+    for (const s of [16, 8, 4, 2, 1]) for (let i = 0; i <= last; i += s) if (i % step === 0 && !order.includes(i)) order.push(i);
+    const load = () => {
+      if (next >= order.length) return;
+      const n = order[next++], im = new Image();
+      im.src = dir + String(n).padStart(3, '0') + '.webp';
+      im.decode().then(() => { imgs[n] = im; if (shown < 0 || Math.abs(n - want) < Math.abs(shown - want)) draw(); }).catch(() => {}).finally(load);
+    };
+    for (let i = 0; i < 4; i++) load();
+    return n => { want = n; draw(); };
   };
-  const order = [];
-  for (const s of [16, 8, 4, 2, 1]) for (let i = 0; i <= LAST; i += s) if (i % step === 0 && !order.includes(i)) order.push(i);
-  let next = 0;
-  const load = () => {
-    if (next >= order.length) return;
-    const n = order[next++], im = new Image();
-    im.src = dir + String(n).padStart(3, '0') + '.webp';
-    im.decode().then(() => { imgs[n] = im; shown === -1 || Math.abs(n - want) < Math.abs(shown - want) ? draw() : 0; }).catch(() => {}).finally(load);
-  };
-  for (let i = 0; i < 6; i++) load();
+  const size = phone ? 's/' : 'l/', FULL = 122, SPLASH = 46;
+  const cup = $('.cup'), glass = { f: FULL }, milk = { f: SPLASH };
+  const showGlass = phone ? sequence($('#glass'), 'assets/glass/s/', FULL, 2, 600, 720, FULL) : sequence($('#glass'), 'assets/glass/l/', FULL, 1, 900, 1080, FULL);
+  const showMilk = phone ? sequence($('#splash'), 'assets/splash/s/', SPLASH, 2, 900, 744, SPLASH) : sequence($('#splash'), 'assets/splash/l/', SPLASH, 1, 1500, 1240, SPLASH);
 
-  /* Scene 1: hills, black tea, milk, chai. One timeline, 100 units long. */
-  const X = phone ? { a: '20vw', b: '20vw', c: '18vw', d: '0vw' } : { a: '20vw', b: '20vw', c: '-22vw', d: innerWidth < 1240 ? '-27vw' : '-22vw' };
-  /* on phones the splash shrinks until it clears the button above it */
-  const chaiScale = () => {
-    if (!phone) return 1;
-    const b = $('#milk-chai .buy'), floor = $('.stage').offsetHeight;
-    return Math.max(.36, Math.min(.62, (floor * .935 - b.offsetTop - b.offsetHeight + 26) / (cv.offsetHeight * .82)));
+  /* Scene 1: one timeline from the first splash to the last. */
+  const X = phone ? { hero: '0vw', brew: '20vw', chai: '0vw' } : innerWidth < 1240 ? { hero: '23vw', brew: '21vw', chai: '-24vw' } : { hero: '25.5vw', brew: '20vw', chai: '-23.5vw' };
+  /* on phones the glass shrinks until the milk clears the button above it */
+  const fit = el => {
+    if (!phone) return innerWidth < 1240 ? .8 : 1;
+    const b = $(el), H = $('.stage').offsetHeight;
+    return Math.max(.4, Math.min(.74, (H * .86 - b.offsetTop - b.offsetHeight) / (cup.offsetHeight * .56)));
   };
   const lift = phone ? 26 : 46;
   const beatIn = (tl, el, at) => {
@@ -92,44 +93,63 @@
       .fromTo(kids.slice(1), { y: lift, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 2.6, ease: 'power2.out', stagger: .35 }, at + 1);
   };
   const beatOut = (tl, el, at) => tl.to(el, { y: -90, autoAlpha: 0, duration: 3, ease: 'power2.in' }, at);
-  const frames = (tl, from, to, at, len, ease = 'none') =>
-    tl.fromTo(glass, { f: from }, { f: to, duration: len, ease, immediateRender: false }, at);
+  const play = (tl, seq, from, to, at, len, ease = 'none') =>
+    tl.fromTo(seq, { f: from }, { f: to, duration: len, ease, immediateRender: false }, at);
 
+  let intro = null;
   const brew = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: { trigger: '#brew', start: 'top top', end: 'bottom bottom', scrub: phone ? .35 : .6 },
-    onUpdate: () => { want = glass.f; draw(); }
+    onUpdate: () => { if (intro) { intro.kill(); intro = null; } showGlass(glass.f); showMilk(milk.f); $('#nav').classList.toggle('on-tea', brew.time() > 45); }
   });
+  gsap.set(cup, { xPercent: -50, x: X.hero, scale: fit('.hero .acts') });
   gsap.set(['.pour-tea', '.pour-chai'], { y: 0 });
-  gsap.set(cv, { xPercent: -50, x: X.a, scale: phone ? .8 : 1 });
-  beatOut(brew, '.hero', 5);
-  brew.to('#hills', { scale: 1.14, duration: 32 }, 0);
-  frames(brew, 0, 22, 2, 12);
-  beatIn(brew, '.start', 9);
-  frames(brew, 22, 82, 14, 24);
-  brew.fromTo('.pour-tea', { yPercent: 125 }, { yPercent: 0, duration: 21, ease: 'power1.inOut' }, 14)
-      .fromTo('.wave', { xPercent: 0 }, { xPercent: -50, duration: 21 }, 14);
-  beatOut(brew, '.start', 26);
-  beatIn(brew, '.black', 30);
-  frames(brew, 82, 88, 38, 12);
-  beatOut(brew, '.black', 48);
-  brew.to(cv, { x: X.c, duration: 8, ease: 'power2.inOut' }, 48);
-  frames(brew, 88, 122, 54, 18);
-  beatIn(brew, '.milk', 55);
-  brew.fromTo('.pour-chai', { yPercent: -145 }, { yPercent: 0, duration: 17, ease: 'power2.in' }, 55);
-  beatOut(brew, '.milk', 68);
-  brew.to(cv, { x: X.d, scale: chaiScale(), duration: 5, ease: 'power2.inOut' }, 69);
-  frames(brew, 122, 159, 73, 15, 'power1.out');
-  beatIn(brew, '.chai', 76);
-  $$('.flyers img').forEach(im => {
-    const z = +im.dataset.z, r = parseFloat(im.style.getPropertyValue('--r'));
-    brew.fromTo(im, { y: 60 * z + 'vh', opacity: 0, rotation: r - 40 * z }, { y: 0, opacity: 1, rotation: r, duration: 13, ease: 'power2.out' }, 73)
-        .to(im, { y: -9 * z + 'vh', rotation: r + 12 * z, duration: 14 }, 86);
-  });
-  brew.to({}, { duration: 1 }, 99);
 
-  const jump = { black: 42, chai: 91 };
-  const brewY = k => { const st = brew.scrollTrigger; return st.start + (st.end - st.start) * jump[k] / 100; };
+  beatOut(brew, '.hero', 3);
+  play(brew, milk, SPLASH, 0, 2, 9, 'power1.in');
+  brew.to('.flyers.first img', { y: '-180vh', rotation: 50, duration: 10, ease: 'power1.in' }, 1)
+    .to(cup, { y: '112vh', duration: 6, ease: 'power2.in' }, 7)
+    .set('#splash', { autoAlpha: 0 }, 13)
+    .set(cup, { x: X.brew, scale: phone ? .8 : 1 }, 13);
+  play(brew, glass, 0, 0, 13, .1);
+  brew.to(cup, { y: '0vh', duration: 6, ease: 'power2.out' }, 13.4);
+  beatIn(brew, '.start', 13.5);
+  play(brew, glass, 0, 22, 16, 11);
+  play(brew, glass, 22, 82, 27, 23);
+  /* outer edge moves, inner silk moves back by the same amount, so only the colour changes */
+  const uncover = (el, from, at, len, ease) => brew
+    .fromTo(el, { yPercent: from }, { yPercent: 0, duration: len, ease }, at)
+    .fromTo(el + ' .silk', { y: () => -from / 100 * $(el).offsetHeight }, { y: 0, duration: len, ease }, at);
+  uncover('.pour-tea', 112, 27, 20, 'power1.inOut');
+  beatOut(brew, '.start', 36);
+  beatIn(brew, '.black', 42);
+  play(brew, glass, 82, 88, 50, 12);
+  beatOut(brew, '.black', 60);
+  brew.to(cup, { x: phone ? X.brew : X.chai, duration: 8, ease: 'power2.inOut' }, 60);
+  play(brew, glass, 88, FULL, 66, 19);
+  beatIn(brew, '.milk', 67);
+  uncover('.pour-chai', -112, 67, 18, 'power1.in');
+  beatOut(brew, '.milk', 80);
+  brew.to(cup, { x: X.chai, scale: fit('.chai .buy'), duration: 5, ease: 'power2.inOut' }, 81)
+    .set('#splash', { autoAlpha: 1 }, 85);
+  play(brew, milk, 0, SPLASH, 85, 17, 'power1.out');
+  beatIn(brew, '.chai', 88);
+  brew.to('.steam', { opacity: .85, duration: 8 }, 90).fromTo('.steam', { yPercent: 14, scaleX: .8 }, { yPercent: -5, scaleX: 1.1, duration: 24 }, 90);
+  $$('.flyers.last img').forEach((im, i) => {
+    const z = +im.dataset.z;
+    brew.fromTo(im, { y: 60 * z + 'vh', opacity: 0, rotation: i ? -70 : 60 }, { y: 0, opacity: 1, rotation: i ? 0 : -10, duration: 13, ease: 'power2.out' }, 86)
+      .to(im, { y: -8 * z + 'vh', rotation: i ? 22 : -34, duration: 15 }, 99);
+  });
+  brew.to({}, { duration: 1 }, 114);
+
+  /* the first splash plays once by itself when the page opens at the top */
+  if (scrollY < 10) {
+    const m = { f: 6 };
+    intro = gsap.to(m, { f: SPLASH, duration: 2, delay: .25, ease: 'power2.out', onUpdate: () => showMilk(m.f) });
+  }
+
+  const jump = { black: 54, chai: 106 };
+  const brewY = k => { const st = brew.scrollTrigger; return st.start + (st.end - st.start) * jump[k] / 115; };
 
   /* Scene 2: the pouch turns to show its back while the mix stacks up */
   const pouch = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '.pouch', start: 'top 60%', end: 'bottom bottom', scrub: .6 } });
@@ -176,12 +196,12 @@
   ScrollTrigger.matchMedia({
     '(min-width: 861px)': () => {
       const track = $('#track'), dist = () => track.scrollWidth - innerWidth;
-      const size = () => { $('#trade').style.height = innerHeight + dist() + 'px'; };
-      size();
-      ScrollTrigger.addEventListener('refreshInit', size);
+      const tall = () => { $('#trade').style.height = innerHeight + dist() + 'px'; };
+      tall();
+      ScrollTrigger.addEventListener('refreshInit', tall);
       const slide = gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: '#trade', start: 'top top', end: 'bottom bottom', scrub: .5, invalidateOnRefresh: true } });
       $$('.room img').forEach(im => gsap.fromTo(im, { xPercent: -13 }, { xPercent: 0, ease: 'none', scrollTrigger: { trigger: im.closest('.room'), containerAnimation: slide, start: 'left right', end: 'right left', scrub: true } }));
-      return () => { $('#trade').style.height = ''; ScrollTrigger.removeEventListener('refreshInit', size); };
+      return () => { $('#trade').style.height = ''; ScrollTrigger.removeEventListener('refreshInit', tall); };
     }
   });
   /* keyboard focus inside the sideways track scrolls it into view */
@@ -214,8 +234,8 @@
     try {
       libs = libs || add('assets/vendor/three.min.js').then(() => add('assets/vendor/vanta.fog.min.js'));
       await libs;
-      if (!fog) fog = VANTA.FOG({ el: '#fog', mouseControls: !phone, touchControls: false, gyroControls: false, highlightColor: 0xd9b95c, midtoneColor: 0x2f6b3f, lowlightColor: 0x14382a, baseColor: 0x0e2118, blurFactor: .62, speed: 1.1, zoom: .7, scale: phone ? 6 : 3, scaleMobile: 6 });
-    } catch (e) { /* plain green background stays */ }
+      if (!fog) fog = VANTA.FOG({ el: '#fog', mouseControls: !phone, touchControls: false, gyroControls: false, highlightColor: 0xffffff, midtoneColor: 0xf0cf86, lowlightColor: 0xd9a34a, baseColor: 0xfbf0d8, blurFactor: .62, speed: 1.1, zoom: .7, scale: phone ? 6 : 3, scaleMobile: 6 });
+    } catch (e) { /* plain cream background stays */ }
   }, { rootMargin: '30% 0px' }).observe($('#enquiry'));
 
   /* Navigation */
@@ -224,6 +244,7 @@
     start: 0, end: 'max', onUpdate: s => {
       const past = s.scroll() > brew.scrollTrigger.end - 10;
       nav.classList.toggle('solid', past);
+      if (past) nav.classList.remove('on-tea'); else nav.classList.toggle('on-tea', brew.time() > 45);
       nav.classList.toggle('away', past && s.direction === 1);
     }
   });
